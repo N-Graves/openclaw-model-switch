@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+#
+# model-boost — escalate an OpenClaw agent's session to a stronger model.
+#
+# Part of openclaw-model-switch. Run your fleet on a cheap default model and let
+# an agent (or you) bump a single session up to a stronger model just for complex
+# work — then drop back down with `model-normal`.
+#
+# Usage:
+#   model-boost <agent|sessionKey> [model]
+#
+# Examples:
+#   model-boost forge                                  # forge's main session -> default boost model
+#   model-boost forge anthropic/claude-opus-4-8        # explicit model
+#   model-boost agent:forge:main                       # pass a full session key
+#
+# Environment:
+#   OC_BOOST_MODEL   Default boosted model ref (default: anthropic/claude-opus-4-8)
+#
+# Notes:
+#   * Requires OpenClaw with the gateway running, and an `openclaw` CLI that has
+#     operator scope to patch sessions (the default local CLI does).
+#   * The change applies from the agent's NEXT turn — the model for an in-flight
+#     turn is fixed when that turn starts.
+#   * A bare agent id resolves to "agent:<id>:main"; anything containing ':' is
+#     treated as a full session key.
+#   * Tested against OpenClaw 2026.6.6.
+#
+set -euo pipefail
+
+BOOST_MODEL="${2:-${OC_BOOST_MODEL:-anthropic/claude-opus-4-8}}"
+TARGET="${1:-${OPENCLAW_MCP_SESSION_KEY:-${OPENCLAW_MCP_AGENT_ID:-}}}"
+
+if [ -z "${TARGET}" ]; then
+  echo "usage: model-boost <agent|sessionKey> [model]" >&2
+  exit 2
+fi
+
+# Resolve target -> session key. Validate strictly so the value is safe to embed
+# in the JSON params (no quotes/braces/whitespace can slip through).
+if [[ "${TARGET}" == *:* ]]; then
+  if ! [[ "${TARGET}" =~ ^[A-Za-z0-9_:+.@-]+$ ]]; then
+    echo "error: invalid session key '${TARGET}'" >&2; exit 2
+  fi
+  KEY="${TARGET}"
+else
+  if ! [[ "${TARGET}" =~ ^[A-Za-z0-9_-]+$ ]]; then
+    echo "error: invalid agent id '${TARGET}' (expected [A-Za-z0-9_-])" >&2; exit 2
+  fi
+  KEY="agent:${TARGET}:main"
+fi
+
+if ! [[ "${BOOST_MODEL}" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.:-]+$ ]]; then
+  echo "error: invalid model ref '${BOOST_MODEL}' (expected provider/model)" >&2; exit 2
+fi
+
+openclaw gateway call sessions.patch \
+  --params "{\"key\":\"${KEY}\",\"model\":\"${BOOST_MODEL}\"}" --json >/dev/null
+
+echo "model-boost: ${KEY} -> ${BOOST_MODEL} (applies on next turn)"

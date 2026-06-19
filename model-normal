@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+#
+# model-normal — return an OpenClaw agent's session to its base (default) model.
+#
+# Part of openclaw-model-switch. The companion to `model-boost`: once a complex
+# task is done, drop the session back to your cheap default model.
+#
+# Usage:
+#   model-normal <agent|sessionKey> [model]
+#
+# Examples:
+#   model-normal forge                                  # forge's main session -> default base model
+#   model-normal forge anthropic/claude-sonnet-4-6      # explicit model
+#   model-normal agent:forge:main                       # pass a full session key
+#
+# Environment:
+#   OC_BASE_MODEL   Default base model ref (default: anthropic/claude-sonnet-4-6)
+#
+# Notes:
+#   * Requires OpenClaw with the gateway running, and an `openclaw` CLI that has
+#     operator scope to patch sessions (the default local CLI does).
+#   * The change applies from the agent's NEXT turn.
+#   * A bare agent id resolves to "agent:<id>:main"; anything containing ':' is
+#     treated as a full session key.
+#   * Tested against OpenClaw 2026.6.6.
+#
+set -euo pipefail
+
+BASE_MODEL="${2:-${OC_BASE_MODEL:-anthropic/claude-sonnet-4-6}}"
+TARGET="${1:-${OPENCLAW_MCP_SESSION_KEY:-${OPENCLAW_MCP_AGENT_ID:-}}}"
+
+if [ -z "${TARGET}" ]; then
+  echo "usage: model-normal <agent|sessionKey> [model]" >&2
+  exit 2
+fi
+
+if [[ "${TARGET}" == *:* ]]; then
+  if ! [[ "${TARGET}" =~ ^[A-Za-z0-9_:+.@-]+$ ]]; then
+    echo "error: invalid session key '${TARGET}'" >&2; exit 2
+  fi
+  KEY="${TARGET}"
+else
+  if ! [[ "${TARGET}" =~ ^[A-Za-z0-9_-]+$ ]]; then
+    echo "error: invalid agent id '${TARGET}' (expected [A-Za-z0-9_-])" >&2; exit 2
+  fi
+  KEY="agent:${TARGET}:main"
+fi
+
+if ! [[ "${BASE_MODEL}" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.:-]+$ ]]; then
+  echo "error: invalid model ref '${BASE_MODEL}' (expected provider/model)" >&2; exit 2
+fi
+
+openclaw gateway call sessions.patch \
+  --params "{\"key\":\"${KEY}\",\"model\":\"${BASE_MODEL}\"}" --json >/dev/null
+
+echo "model-normal: ${KEY} -> ${BASE_MODEL} (applies on next turn)"

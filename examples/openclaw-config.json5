@@ -1,0 +1,24 @@
+// Example openclaw.json snippet: cheap model by default, strong model available
+// on demand. The scripts (model-boost / model-normal) flip a session between
+// these. Adjust model refs to your provider/plan.
+//
+// Key idea:
+//   * agents.defaults.model.primary  = your cheap base model (used everywhere)
+//   * the boost model is kept in the allowlist so a session can switch to it
+//   * fallbacks are failure-only (rate-limit/error), NOT the on-demand switch
+{
+  agents: {
+    defaults: {
+      model: {
+        primary: "anthropic/claude-sonnet-4-6",
+        fallbacks: ["anthropic/claude-opus-4-8"],
+      },
+      // allowlist — both models must be listed so sessions may use either.
+      // (agentRuntime here shows the Claude CLI backend; omit if you route via API.)
+      models: {
+        "anthropic/claude-sonnet-4-6": { agentRuntime: { id: "claude-cli" } },
+        "anthropic/claude-opus-4-8": { agentRuntime: { id: "claude-cli" } },
+      },
+    },
+  },
+}
