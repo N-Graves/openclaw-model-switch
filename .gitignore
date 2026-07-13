@@ -1,0 +1,3 @@
+# graphify is fully derived data (nightly cron regenerates it) - its
+# constant churn was polluting git status across every fleet repo.
+graphify-out/
