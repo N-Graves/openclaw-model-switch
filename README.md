@@ -1,5 +1,7 @@
 # openclaw-model-switch
 
+[![CI](https://github.com/N-Graves/openclaw-model-switch/actions/workflows/ci.yml/badge.svg)](https://github.com/N-Graves/openclaw-model-switch/actions/workflows/ci.yml)
+
 **On-demand model tiering for [OpenClaw](https://docs.openclaw.ai) agents.**
 
 Run your agent fleet on a cheap, fast model by default — then let an agent (or
