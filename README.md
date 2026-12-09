@@ -100,6 +100,10 @@ boost model in the allowlist — see
 - Works with any provider/model refs OpenClaw supports, not just Anthropic —
   set `OC_BOOST_MODEL` / `OC_BASE_MODEL`.
 
+## Contributing and security
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to report a problem or send a change, and [SECURITY.md](SECURITY.md) for reporting a vulnerability privately. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+
 ## License
 
 MIT — see [LICENSE](LICENSE). PRs and ideas welcome.
